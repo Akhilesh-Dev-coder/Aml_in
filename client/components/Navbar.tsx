@@ -114,6 +114,7 @@ export default function Navbar() {
           <div className="hidden md:flex items-center gap-3">
             <Link
               href="/admin"
+              prefetch={false}
               title="Admin Portal"
               className="p-2 text-zinc-500 hover:text-[#F5D90A] transition-colors rounded-full border border-transparent hover:border-white/10 hover:bg-white/5"
             >
@@ -133,6 +134,7 @@ export default function Navbar() {
           <div className="flex md:hidden items-center gap-2">
             <Link
               href="/admin"
+              prefetch={false}
               className="p-2 text-zinc-400 hover:text-[#F5D90A]"
               title="Admin"
             >

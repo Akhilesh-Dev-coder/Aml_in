@@ -48,8 +48,8 @@ export async function verifyAdminCredentials(
   const configuredPasswordHash = process.env.ADMIN_PASSWORD_HASH;
   const configuredPasswordPlain = process.env.ADMIN_PASSWORD || "admin@123";
 
-  // Check username match
-  if (usernameInput.trim() !== configuredUsername.trim()) {
+  // Check username match (case-insensitive)
+  if (usernameInput.trim().toLowerCase() !== configuredUsername.trim().toLowerCase()) {
     return false;
   }
 

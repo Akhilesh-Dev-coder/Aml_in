@@ -4,7 +4,8 @@ import { Category, DEFAULT_CATEGORIES } from "@/models/Category";
 import { Project } from "@/models/Project";
 import { ensureDefaultCategories } from "@/app/api/admin/categories/route";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET() {
   try {

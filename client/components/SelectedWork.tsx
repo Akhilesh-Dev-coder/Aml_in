@@ -214,35 +214,52 @@ function DisciplineCard({
   );
 }
 
+function getCardColSpan(index: number, total: number): string {
+  if (total === 1) return "lg:col-span-12";
+  if (total === 2) return index === 0 ? "lg:col-span-7" : "lg:col-span-5";
+  if (total === 3) return "lg:col-span-4";
+  if (total === 4) {
+    if (index === 0) return "lg:col-span-7";
+    if (index === 1) return "lg:col-span-5";
+    return "lg:col-span-6";
+  }
+  // 5 or more: preserve the 2 + 3 flagship grid, then 3-column rows
+  if (index === 0) return "lg:col-span-7";
+  if (index === 1) return "lg:col-span-5";
+  return "lg:col-span-4";
+}
+
 export default function SelectedWork({ projects, categories = [] }: SelectedWorkProps) {
-  // Update the 5 fixed preset cards in place using the live categories from the database,
-  // strictly preserving the 2 + 3 grid layout, column spans, and visual structure.
-  const cards = DISCIPLINE_CARDS.map((config, index) => {
-    const dynamicCat = categories[index];
-    if (dynamicCat && dynamicCat.name) {
-      return {
-        ...config,
-        category: dynamicCat.name,
-        title: dynamicCat.name,
-      };
-    }
-    return config;
-  });
+  const defaultFallbackSlug = projects[0]?.slug || "chronos-fluid-precision";
+  const defaultFallbackPoster =
+    "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1600&auto=format&fit=crop";
+  const defaultFallbackVideo =
+    "https://res.cloudinary.com/opkjlyme/video/upload/f_auto,q_auto,vc_auto,w_1920,c_limit/v1794014426/samples/cld-sample-video.mp4";
 
-  // If additional categories beyond 5 were created, append them in 3-column rows
-  const extraCards: DisciplineConfig[] = categories.slice(5).map((cat, extraIdx) => ({
-    id: cat._id || cat.id || `extra-cat-${extraIdx}`,
-    category: cat.name,
-    number: String(6 + extraIdx).padStart(2, "0"),
-    title: cat.name,
-    tagline: cat.description || "Curated Reel",
-    fallbackSlug: "selected-works",
-    fallbackPoster: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?q=80&w=1600&auto=format&fit=crop",
-    fallbackVideo: "https://res.cloudinary.com/opkjlyme/video/upload/f_auto,q_auto,vc_auto,w_1920,c_limit/v1794014426/samples/cld-sample-video.mp4",
-    colSpan: "lg:col-span-4",
-  }));
+  // Build cards directly from the live categories so deletions, additions, and
+  // renames in the admin panel are accurately reflected on the website.
+  const allCards: DisciplineConfig[] =
+    categories.length > 0
+      ? categories.map((cat, index) => {
+          const preset = DISCIPLINE_CARDS.find(
+            (d) =>
+              d.category.toLowerCase() === cat.name.toLowerCase() ||
+              (cat.slug && d.id.toLowerCase() === cat.slug.toLowerCase())
+          );
 
-  const allCards = [...cards, ...extraCards];
+          return {
+            id: cat._id || cat.id || cat.slug || `cat-${index}`,
+            category: cat.name,
+            number: String(index + 1).padStart(2, "0"),
+            title: cat.name,
+            tagline: cat.description?.trim() || preset?.tagline || "Curated Reel",
+            fallbackSlug: preset?.fallbackSlug || defaultFallbackSlug,
+            fallbackPoster: preset?.fallbackPoster || defaultFallbackPoster,
+            fallbackVideo: preset?.fallbackVideo || defaultFallbackVideo,
+            colSpan: getCardColSpan(index, categories.length),
+          };
+        })
+      : DISCIPLINE_CARDS;
 
   return (
     <section id="work" className="py-16 sm:py-24 lg:py-28 relative">

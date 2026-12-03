@@ -139,31 +139,8 @@ export default function Hero({
           </div>
         </div>
 
-        {/* Right Floating Micro-Card (Desktop) */}
-        <div className="hidden lg:flex flex-col gap-3 w-56 shrink-0 relative z-30 pointer-events-auto">
-          <Link
-            href="/project/chronos-fluid-precision"
-            className="group bg-[#111111]/70 backdrop-blur-xl border border-white/10 hover:border-[#F5D90A]/40 transition-colors rounded-2xl p-4 shadow-xl block"
-          >
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/[0.08]">
-              <span className="text-[10px] font-mono tracking-widest uppercase text-[#F5D90A] flex items-center gap-1.5">
-                <Film className="w-3 h-3 text-[#F5D90A]" />
-                SPOTLIGHT
-              </span>
-              <span className="text-[10px] font-mono text-zinc-500">01 // 06</span>
-            </div>
-            <p className="text-xs font-medium text-white group-hover:text-[#F5D90A] transition-colors truncate">
-              CHRONOS // Fluid Precision
-            </p>
-            <p className="text-[11px] text-zinc-400 font-light mt-0.5">
-              Luxury watch in liquid gold.
-            </p>
-            <div className="mt-3 pt-2 border-t border-white/[0.08] flex items-center justify-between text-[10px] font-mono text-[#F5D90A]">
-              <span>WATCH VIDEO</span>
-              <ArrowUpRight className="w-3 h-3 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-            </div>
-          </Link>
-        </div>
+        {/* Right Spacer (keeps central 3D stage centered on desktop) */}
+        <div className="hidden lg:block w-56 shrink-0 pointer-events-none" aria-hidden="true" />
 
       </div>
 

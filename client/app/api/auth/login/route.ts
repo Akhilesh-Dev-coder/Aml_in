@@ -29,19 +29,23 @@ export async function POST(req: NextRequest) {
       user: { username, role: "admin" },
     });
 
-    // Set secure HTTP-only cookie
+    const isHttps =
+      req.headers.get("x-forwarded-proto") === "https" ||
+      req.nextUrl.protocol === "https:";
+
+    // Set HTTP-only session cookie
     response.cookies.set({
       name: COOKIE_NAME,
       value: token,
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isHttps,
       sameSite: "lax",
       path: "/",
       maxAge: 60 * 60 * 24 * 7, // 7 days
     });
 
     return response;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Login API error:", error);
     return NextResponse.json(
       { error: "Authentication server error" },

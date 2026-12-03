@@ -1,13 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { Lock, ArrowRight, ArrowLeft, AlertCircle, Loader2 } from "lucide-react";
+import { ArrowRight, ArrowLeft, AlertCircle, Loader2 } from "lucide-react";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -31,10 +29,12 @@ export default function AdminLoginPage() {
         throw new Error(data.error || "Login failed");
       }
 
-      router.push("/admin");
-      router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Invalid credentials");
+      const params = new URLSearchParams(window.location.search);
+      const from = params.get("from");
+      const target = from && from.startsWith("/admin") && from !== "/admin/login" ? from : "/admin";
+      window.location.assign(target);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Invalid credentials");
     } finally {
       setLoading(false);
     }
