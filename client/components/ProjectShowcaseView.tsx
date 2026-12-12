@@ -82,6 +82,28 @@ export default function ProjectShowcaseView({
   // Instant player ready & buffering indicators
   const [isVideoReady, setIsVideoReady] = useState(false);
   const [isBuffering, setIsBuffering] = useState(false);
+  const [videoDimensions, setVideoDimensions] = useState<{
+    [key: string]: { width: number; height: number };
+  }>({});
+
+  const activeMediaKey =
+    activeProject.slug || activeProject.id || activeProject.videoUrl;
+  const activeDims = videoDimensions[activeMediaKey];
+
+  const recordVideoDimensions = useCallback(
+    (key: string, videoEl: HTMLVideoElement) => {
+      const vw = videoEl.videoWidth;
+      const vh = videoEl.videoHeight;
+      if (vw > 0 && vh > 0) {
+        setVideoDimensions((prev) =>
+          prev[key]?.width === vw && prev[key]?.height === vh
+            ? prev
+            : { ...prev, [key]: { width: vw, height: vh } }
+        );
+      }
+    },
+    []
+  );
 
   // Viewport detection to isolate desktop cinema and mobile reels playback
   const [isDesktop, setIsDesktop] = useState(false);
@@ -668,7 +690,7 @@ export default function ProjectShowcaseView({
                       }));
                     }
                   }}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                 />
 
                 {/* Central Play/Pause Watermark */}
@@ -948,101 +970,120 @@ export default function ProjectShowcaseView({
         <div className="grid grid-cols-12 gap-8 items-start relative z-20 flex-1">
           
           {/* =================================================================
-              LEFT: MAIN 16:9 CINEMA VIEWER (Col 8)
+              LEFT: MAIN CINEMA VIEWER (Col 8)
           ================================================================= */}
           <div className="col-span-12 xl:col-span-8 flex flex-col gap-6">
             
-            {/* 16:9 Video Player Card */}
+            {/* Adaptive Video Player Card (Matches video's natural aspect ratio) */}
             <div className="relative rounded-3xl bg-[#0c0c0c] border border-white/15 overflow-hidden shadow-[0_25px_90px_rgba(0,0,0,0.95)] group">
-              <div className="relative aspect-[16/9] w-full bg-black flex items-center justify-center overflow-hidden">
-                {/* Instant High-Res Poster Frame Preview to eliminate pitch-black pause */}
-                {activePoster && (
-                  <div
-                    className={`absolute inset-0 bg-cover bg-center transition-opacity duration-300 pointer-events-none z-10 ${
-                      isVideoReady ? "opacity-0" : "opacity-100"
-                    }`}
-                    style={{ backgroundImage: `url(${activePoster})` }}
-                  >
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center">
-                      <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/70 border border-white/10 text-[11px] font-mono text-zinc-300 shadow-xl">
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#F5D90A] animate-ping" />
-                        <span>Streaming Cinema Reel...</span>
+              <div className="relative w-full bg-black flex items-center justify-center overflow-hidden">
+                <div
+                  className="relative flex items-center justify-center overflow-hidden max-w-full max-h-[75vh]"
+                  style={
+                    activeDims
+                      ? {
+                          aspectRatio: `${activeDims.width} / ${activeDims.height}`,
+                          width: `min(100%, calc(75vh * ${
+                            activeDims.width / activeDims.height
+                          }))`,
+                        }
+                      : {
+                          aspectRatio: "16 / 9",
+                          width: "100%",
+                        }
+                  }
+                >
+                  {/* Instant High-Res Poster Frame Preview to eliminate pitch-black pause */}
+                  {activePoster && (
+                    <div
+                      className={`absolute inset-0 bg-contain bg-no-repeat bg-center transition-opacity duration-300 pointer-events-none z-10 ${
+                        isVideoReady ? "opacity-0" : "opacity-100"
+                      }`}
+                      style={{ backgroundImage: `url(${activePoster})` }}
+                    >
+                      <div className="absolute inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center">
+                        <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-black/70 border border-white/10 text-[11px] font-mono text-zinc-300 shadow-xl">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#F5D90A] animate-ping" />
+                          <span>Streaming Cinema Reel...</span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
 
-                <video
-                  ref={desktopVideoRef}
-                  src={activeOptimizedVideoUrl}
-                  poster={activePoster}
-                  loop
-                  muted={!isDesktop || isMuted}
-                  playsInline
-                  preload="auto"
-                  onClick={togglePlay}
-                  onCanPlay={(e) => {
-                    setIsVideoReady(true);
-                    const d = e.currentTarget.duration;
-                    if (isFinite(d) && d > 0) {
-                      setDesktopDuration(d);
-                    }
-                  }}
-                  onDurationChange={(e) => {
-                    const d = e.currentTarget.duration;
-                    if (isFinite(d) && d > 0) {
-                      setDesktopDuration(d);
-                    }
-                  }}
-                  onLoadedMetadata={(e) => {
-                    const d = e.currentTarget.duration;
-                    if (isFinite(d) && d > 0) {
-                      setDesktopDuration(d);
-                    }
-                    setIsVideoReady(true);
-                  }}
-                  onPlaying={() => {
-                    setIsVideoReady(true);
-                    setIsBuffering(false);
-                    setIsPlaying(true);
-                  }}
-                  onWaiting={() => setIsBuffering(true)}
-                  onEnded={() => {
-                    setDesktopCurrentTime(0);
-                    setDesktopProgress(0);
-                  }}
-                  onTimeUpdate={(e) => {
-                    if (!isDraggingRef.current) {
-                      const cur = e.currentTarget.currentTime;
-                      const d =
-                        isFinite(e.currentTarget.duration) &&
-                        e.currentTarget.duration > 0
-                          ? e.currentTarget.duration
-                          : desktopDuration;
-                      setDesktopCurrentTime(cur);
-                      if (d > 0) {
-                        setDesktopProgress(
-                          Math.min(100, Math.max(0, (cur / d) * 100))
-                        );
-                      }
-                    }
-                  }}
-                  className={`w-full h-full object-contain cursor-pointer transition-opacity duration-300 z-0 ${
-                    isVideoReady ? "opacity-100" : "opacity-90"
-                  }`}
-                />
-
-                {/* Big Watermark Play Button when paused */}
-                {!isPlaying && isVideoReady && (
-                  <div
+                  <video
+                    ref={desktopVideoRef}
+                    src={activeOptimizedVideoUrl}
+                    poster={activePoster}
+                    loop
+                    muted={!isDesktop || isMuted}
+                    playsInline
+                    preload="auto"
                     onClick={togglePlay}
-                    className="absolute inset-0 flex items-center justify-center bg-black/40 cursor-pointer z-20"
-                  >
-                    <div className="w-20 h-20 rounded-full bg-[#F5D90A] text-black flex items-center justify-center shadow-[0_0_40px_rgba(245,217,10,0.5)] transform scale-100 hover:scale-110 transition-transform">
-                      <Play className="w-8 h-8 fill-black ml-1" />
+                    onCanPlay={(e) => {
+                      setIsVideoReady(true);
+                      recordVideoDimensions(activeMediaKey, e.currentTarget);
+                      const d = e.currentTarget.duration;
+                      if (isFinite(d) && d > 0) {
+                        setDesktopDuration(d);
+                      }
+                    }}
+                    onDurationChange={(e) => {
+                      const d = e.currentTarget.duration;
+                      if (isFinite(d) && d > 0) {
+                        setDesktopDuration(d);
+                      }
+                    }}
+                    onLoadedMetadata={(e) => {
+                      recordVideoDimensions(activeMediaKey, e.currentTarget);
+                      const d = e.currentTarget.duration;
+                      if (isFinite(d) && d > 0) {
+                        setDesktopDuration(d);
+                      }
+                      setIsVideoReady(true);
+                    }}
+                    onPlaying={() => {
+                      setIsVideoReady(true);
+                      setIsBuffering(false);
+                      setIsPlaying(true);
+                    }}
+                    onWaiting={() => setIsBuffering(true)}
+                    onEnded={() => {
+                      setDesktopCurrentTime(0);
+                      setDesktopProgress(0);
+                    }}
+                    onTimeUpdate={(e) => {
+                      if (!isDraggingRef.current) {
+                        const cur = e.currentTarget.currentTime;
+                        const d =
+                          isFinite(e.currentTarget.duration) &&
+                          e.currentTarget.duration > 0
+                            ? e.currentTarget.duration
+                            : desktopDuration;
+                        setDesktopCurrentTime(cur);
+                        if (d > 0) {
+                          setDesktopProgress(
+                            Math.min(100, Math.max(0, (cur / d) * 100))
+                          );
+                        }
+                      }
+                    }}
+                    className={`w-full h-full object-contain cursor-pointer transition-opacity duration-300 z-0 ${
+                      isVideoReady ? "opacity-100" : "opacity-90"
+                    }`}
+                  />
+
+                  {/* Big Watermark Play Button when paused */}
+                  {!isPlaying && isVideoReady && (
+                    <div
+                      onClick={togglePlay}
+                      className="absolute inset-0 flex items-center justify-center bg-black/40 cursor-pointer z-20"
+                    >
+                      <div className="w-20 h-20 rounded-full bg-[#F5D90A] text-black flex items-center justify-center shadow-[0_0_40px_rgba(245,217,10,0.5)] transform scale-100 hover:scale-110 transition-transform">
+                        <Play className="w-8 h-8 fill-black ml-1" />
+                      </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
               {/* Custom Cinema Controls Scrim */}
